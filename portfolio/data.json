@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "id": "1",
+   "cat": "business",
+   "title": "True Colours Printing",
+   "type": "Custom apparel store website",
+   "desc": "A custom apparel store for hoodies, jackets and shirts. Customers pick a size and colour, then order on WhatsApp.",
+   "img": "../projects/business.jpg",
+   "tags": [
+    "Online store",
+    "WhatsApp ordering",
+    "Responsive"
+   ],
+   "demo": "https://colourful-style-house.vercel.app"
+  },
+  {
+   "id": "2",
+   "cat": "wedding",
+   "title": "Emerald & Gold Wedding",
+   "type": "Wedding invitation website",
+   "desc": "Countdown, venue details, timeline, registry and RSVP in a rich emerald and gold design.",
+   "img": "img/wedding-emerald.jpg",
+   "tags": [
+    "Countdown",
+    "RSVP",
+    "Music"
+   ],
+   "demo": "https://arxiko-agency.github.io/wedding/"
+  }
+ ]
+}
