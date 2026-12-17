@@ -10,9 +10,11 @@
        demo:  "https://your-real-demo-url" // full https:// link
      }
 
-   - Cards WITH a demo link: the whole card opens the live demo in a new tab.
-   - Cards with demo: "" show "Live demo coming soon" and are not clickable,
-     so there is never a broken or fake link. Add the URL when it is ready.
+   - Cards WITH a demo link: shown with a "Live Website" tag on top. The card opens the
+     live demo in a new tab, and a "Copy link" button copies that exact link so you can
+     send a customer only that design.
+   - Cards with demo: "" are design photos only: they show "Design photo" at the bottom
+     and are not clickable, so there is never a broken or fake link.
    - Invitations are grouped (wedding / birthday / housewarming): add to that group's items.
    --------------------------------------------------------------------------- */
 const WHATSAPP = "https://wa.me/918129161124?text=" + encodeURIComponent("Hi ARXIKO, I'd like a custom design.");
@@ -23,9 +25,10 @@ const PAGES = {
     lead: "Modern, fast and fully responsive websites that present your business professionally. Open any demo to see it live.",
     ratio: "wide",
     items: [
-      { title: "Aurum Architects", type: "Architecture studio website",
-        desc: "A refined dark-and-gold studio website with a project showcase, services and a clear enquiry path.",
-        img: "../projects/business.jpg", tags: ["Portfolio", "Responsive"], demo: "" }
+      { title: "True Colours Printing", type: "Custom apparel store website",
+        desc: "A custom apparel store for hoodies, jackets and shirts. Customers pick a size and colour, then order on WhatsApp.",
+        img: "../projects/business.jpg", tags: ["Online store", "WhatsApp ordering", "Responsive"],
+        demo: "https://colourful-style-house.vercel.app" }
     ]
   },
 
@@ -77,4 +80,3 @@ const PAGES = {
     ]
   }
 };
-
