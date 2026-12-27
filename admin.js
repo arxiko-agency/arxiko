@@ -9,7 +9,7 @@
   css.textContent = `.arx-link{display:block;margin:0 auto;background:none;border:0;color:#8d84a8;font:12px Sora,sans-serif;cursor:pointer;padding:8px 16px}
   #arx{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);z-index:9999;background:#0e091c;color:#f3f0fa;border-left:1px solid #9b4dff;overflow:auto;padding:20px;font:14px Sora,sans-serif;box-sizing:border-box}
   #arx *{box-sizing:border-box}#arx label{display:block;margin:10px 0}#arx input,#arx select,#arx textarea{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid #3a2c5c;background:#05030a;color:inherit;font:inherit}
-  #arx button{padding:10px 16px;border-radius:99px;border:0;background:#8b3dff;color:#fff;font:inherit;cursor:pointer}#arx .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}`;
+  #arx button{padding:10px 16px;border-radius:99px;border:0;background:#8b3dff;color:#fff;font:inherit;cursor:pointer}#arx .row span{min-width:0;overflow-wrap:anywhere}#arx .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}`;
   document.head.append(css);
 
   let panel;
@@ -66,39 +66,36 @@
   }
 
   async function main() {
-    open(`<h4 id="mode">Add work</h4><label>Name<input id="title"></label><label>Description<textarea id="desc" rows="2"></textarea></label>
-      <label>Image<input id="file" type="file" accept="image/*"></label><label>Live URL<input id="demo" type="url" placeholder="https://"></label>
-      <button id="add">Publish</button> <button id="cfg">Settings</button><h4>Work</h4><div id="list">Loading…</div>`);
+    open(`<h4>Add a work</h4><label>Website name<input id="title"></label>
+      <label>Live link<input id="demo" type="url" placeholder="https://"></label>
+      <label>Screenshot<input id="file" type="file" accept="image/*"></label>
+      <label>Description (optional)<textarea id="desc" rows="2"></textarea></label>
+      <button id="add">Publish</button> <button id="cfg">Settings</button><h4>Your works</h4><div id="list">Loading…</div>`);
     $("#cfg").onclick = setup;
-    let items = [], editing = null;
     const list = async () => {
-      items = (await load()).data.items; if (!panel || !$("#list")) return;
-      $("#list").innerHTML = items.map(i => `<div class="row" data-id="${esc(i.id)}"><span style="flex:1">${esc(i.title)}</span><button data-a="up" aria-label="Move up">↑</button><button data-a="down" aria-label="Move down">↓</button><button data-a="edit">Edit</button><button data-a="del">Delete</button></div>`).join("") || "No work yet.";
+      const { data } = await load(); if (!panel || !$("#list")) return;
+      $("#list").innerHTML = data.items.map(i => `<div class="row"><span>${esc(i.title)}<br><small>${esc(i.demo || "")}</small></span><button data-id="${esc(i.id)}">Delete</button></div>`).join("") || "No works yet. Add your first one above.";
     };
-    const reset = () => { editing = null; ["#file", "#title", "#desc", "#demo"].forEach(s => $(s).value = ""); $("#mode").textContent = "Add work"; $("#add").textContent = "Publish"; };
-    let busy = false;
-    const run = async (fn, done) => { if (busy) return; busy = true; say("Saving…"); try { await fn(); await list(); say(done); } catch (err) { say(err.message); } busy = false; };
-    const ok = "Saved. The site updates in about a minute.";
-    $("#list").onclick = e => {
+    $("#list").onclick = async e => {
       const b = e.target.closest("button"); if (!b) return;
-      const id = b.closest("[data-id]").dataset.id, act = b.dataset.a, it = items.find(i => i.id === id);
-      if (act === "edit") { editing = id; $("#title").value = it.title; $("#desc").value = it.desc; $("#demo").value = it.demo; $("#file").value = ""; $("#mode").textContent = "Edit work"; $("#add").textContent = "Save changes"; panel.scrollTop = 0; return; }
-      if (act === "del") {
-        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Confirm"; return; }
-        return run(async () => { await change("Delete work", d => d.items = d.items.filter(i => i.id !== id)); if (editing === id) reset(); }, ok);
-      }
-      run(() => change("Reorder work", d => { const x = d.items.findIndex(i => i.id === id), y = x + (act === "up" ? -1 : 1); if (d.items[y]) [d.items[x], d.items[y]] = [d.items[y], d.items[x]]; }), ok);
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return; }
+      b.disabled = true;
+      try { await change("Delete work", d => d.items = d.items.filter(i => i.id !== b.dataset.id)); await list(); say("Deleted. The site updates in about a minute."); }
+      catch (err) { say(err.message); }
     };
-    $("#add").onclick = () => {
-      const file = $("#file").files[0], title = $("#title").value.trim(), desc = $("#desc").value.trim(), demo = $("#demo").value.trim(), edit = editing;
-      if (!title || (!file && !edit)) return say("Enter a name and choose an image.");
-      if (!demo.startsWith("https://")) return say("The live URL must start with https://");
-      run(async () => {
-        const id = edit || String(Date.now()), patch = { title, desc, demo };
-        if (file) { const name = `${Date.now()}.jpg`; await gh(`portfolio/img/${name}`, { message: "Add image", content: await shrink(file) }); patch.img = `img/${name}`; }
-        await change("Save work", d => { const it = d.items.find(i => i.id === id); if (it) Object.assign(it, patch); else d.items.push({ id, ...patch }); });
-        reset();
-      }, ok);
+    $("#add").onclick = async () => {
+      const file = $("#file").files[0], title = $("#title").value.trim(), demo = $("#demo").value.trim();
+      if (!file || !title || !demo) return say("Enter a name, a live link and choose a screenshot.");
+      if (!demo.startsWith("https://")) return say("The link must start with https://");
+      const btn = $("#add"); btn.disabled = true; say("Publishing…");
+      try {
+        const id = String(Date.now());
+        await gh(`portfolio/img/${id}.jpg`, { message: "Add photo", content: await shrink(file) });
+        await change("Add work", d => d.items.push({ id, title, type: "", desc: $("#desc").value.trim(), img: `img/${id}.jpg`, tags: [], demo }));
+        ["#file", "#title", "#desc", "#demo"].forEach(s => $(s).value = "");
+        await list(); say("Published. It appears on the site in about a minute.");
+      } catch (err) { say(err.message); }
+      btn.disabled = false;
     };
     try { await list(); } catch (err) { say(err.message); }
   }
